@@ -1,0 +1,268 @@
+# RelayFix Voice — pricing registry.
+#
+# Rules (enforced by relayfix_voice.pricing.models):
+# - Prices are QUOTED decimal strings in INR, excluding GST. Floats/bare numbers are rejected.
+# - null = UNKNOWN (only with status: unknown). Never write 0 for an unknown price.
+# - Never edit a published entry. To change a rate: close the old entry with effective_to,
+#   add a new dated entry, and bump registry_version.
+# - status: verified (checked against the source on verified_on) | introductory (verified,
+#   promotional, ends at effective_to) | planning (prior planning assumption, not a quote) |
+#   unknown (price not known).
+# - Units: audio_minute, characters_1k, tokens_1m, call_minute, month, hour, connected_minute.
+
+schema_version: 1
+registry_version: "2026-12-12.2"
+currency: INR
+tax: excluded
+default_plan_tier: payg
+
+rates:
+  # ---------------------------------------------------------------- Sarvam STT
+  - sku: sarvam.stt.saaras-v4
+    provider: sarvam
+    models: ["saaras:v4"]
+    unit: audio_minute
+    billing_increment: {unit: second, size: 1}
+    prices: {payg: "0.49", pro: "0.45", growth: "0.41", business: "0.38"}
+    effective_from: 2026-12-12
+    status: verified
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+    notes: >-
+      Same rate for REST, realtime streaming and batch (without diarization). Billed per
+      second. Docs do not say whether silence in a streaming session is billed; realtime
+      session.end reports audio_duration_s as the billed audio. Minimums not stated.
+      Reconciled 2026-12-12 against the usage dashboard CSV: 14 sessions, 426.14 s reported
+      by session.end, dashboard 429 s = the sum of each session rounded UP to a whole second.
+      Streamed silence is billed (audio_duration_s = audio streamed).
+
+  # ---------------------------------------------------------------- Sarvam TTS
+  - sku: sarvam.tts.bulbul-v4-flash
+    provider: sarvam
+    models: ["bulbul:v4-flash"]
+    unit: characters_1k
+    rounding: nearest_character
+    prices: {payg: "2.00", pro: "1.85", growth: "1.70", business: "1.60"}
+    effective_from: 2026-12-12
+    status: verified
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+    notes: >-
+      Applies to REST, HTTP stream and WebSocket. The WebSocket returns no character count.
+      Reconciled 2026-12-12: Pipecat's metered characters (2,779 across 14 sessions,
+      Devanagari and Latin) matched the usage dashboard exactly, as did the cost (INR 5.56).
+
+  - sku: sarvam.tts.bulbul-v3
+    provider: sarvam
+    models: ["bulbul:v3"]
+    unit: characters_1k
+    rounding: nearest_character
+    prices: {payg: "3.00", pro: "2.85", growth: "2.70", business: "2.60"}
+    effective_from: 2026-12-12
+    status: verified
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+
+  # ---------------------------------------------------------------- Sarvam LLM
+  # sarvam-105b and sarvam-105b-conversations: introductory pricing through end of 2026.
+  # Same rate on every plan tier. Reasoning tokens bill as output.
+  - sku: sarvam.llm.sarvam-105b.input
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: "10.00"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+    notes: >-
+      Usage dashboard 2026-12-12 showed NO LLM charge for 9 sessions that called sarvam-105b
+      and -conversations (docs/reports/M2_reconciliation.md). Rate kept, so estimates overstate.
+  - sku: sarvam.llm.sarvam-105b.input
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  - sku: sarvam.llm.sarvam-105b.cached_input
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: "0.25"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+  - sku: sarvam.llm.sarvam-105b.cached_input
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  - sku: sarvam.llm.sarvam-105b.output
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: "25.00"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+    notes: Includes reasoning tokens.
+  - sku: sarvam.llm.sarvam-105b.output
+    provider: sarvam
+    models: ["sarvam-105b"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  - sku: sarvam.llm.sarvam-105b-conversations.input
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: "10.00"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+  - sku: sarvam.llm.sarvam-105b-conversations.input
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  - sku: sarvam.llm.sarvam-105b-conversations.cached_input
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: "0.25"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+  - sku: sarvam.llm.sarvam-105b-conversations.cached_input
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  - sku: sarvam.llm.sarvam-105b-conversations.output
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: "25.00"}
+    effective_from: 2026-12-12
+    effective_to: 2026-12-31
+    status: introductory
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    verified_on: 2026-12-12
+  - sku: sarvam.llm.sarvam-105b-conversations.output
+    provider: sarvam
+    models: ["sarvam-105b-conversations"]
+    unit: tokens_1m
+    prices: {all: null}
+    effective_from: 2027-01-01
+    status: unknown
+    source: https://docs.sarvam.ai/api/getting-started/pricing
+    notes: Post-introductory rate not published.
+
+  # GLM-5.3 Flash via Sarvam: prior planning rate only (not on the Sarvam pricing page as read
+  # on 2026-12-12). Kept so the PRODUCT_CONTEXT cost model can be reproduced.
+  - sku: sarvam.llm.glm5.3-flash.input
+    provider: sarvam
+    models: ["glm5.3-flash"]
+    unit: tokens_1m
+    prices: {all: "13.50"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4
+  - sku: sarvam.llm.glm5.3-flash.output
+    provider: sarvam
+    models: ["glm5.3-flash"]
+    unit: tokens_1m
+    prices: {all: "45.00"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4
+
+  # ---------------------------------------------------------------- Telephony (projected only)
+  # Two different Plivo integrations. Browser sessions incur neither; reports project both.
+  - sku: plivo.sip.in.call_minute
+    provider: plivo
+    unit: call_minute
+    prices: {all: "0.60"}
+    effective_from: 2026-12-11
+    status: verified
+    source: https://www.plivo.com/sip-trunking/pricing/in/ (CLAUDE.md known corrections)
+    verified_on: 2026-12-11
+    notes: >-
+      SIP trunking (LiveKit SIP path). Billing increment not recorded; until verified,
+      projections bill per second and carry a "billing increment unknown" note.
+  - sku: plivo.voiceapi.in.call_minute
+    provider: plivo
+    unit: call_minute
+    billing_increment: {unit: second, size: 30}
+    prices: {all: "0.38"}
+    effective_from: 2026-12-11
+    status: verified
+    source: Plivo Voice API India pricing (CLAUDE.md known corrections)
+    verified_on: 2026-12-11
+    notes: Voice API with WebSocket audio streaming; 30-second billing pulses. Not the SIP path.
+  - sku: plivo.number.in.month
+    provider: plivo
+    unit: month
+    prices: {all: "200.00"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4
+    notes: One phone number. Not provisioned; do not provision without approval.
+
+  # ---------------------------------------------------------------- Infrastructure (planning)
+  - sku: infra.shared.month
+    provider: internal
+    unit: month
+    prices: {all: "4000.00"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4
+    notes: Shared non-GPU infrastructure allowance.
+  - sku: infra.speech_fallback.connected_minute
+    provider: internal
+    unit: connected_minute
+    prices: {all: "0.08"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4
+    notes: Hybrid-scenario speech API fallback allowance.
+  - sku: indiaai.gpu.l4.hour
+    provider: indiaai
+    unit: hour
+    prices: {all: "44.86"}
+    effective_from: 2026-12-12
+    status: planning
+    source: docs/PRODUCT_CONTEXT.md section 4 (https://compute.indiaai.gov.in/pricelist)
+    notes: On-demand L4. Reserved Rs 24/hour (12-month commitment) not used in the base model.

@@ -1,0 +1,59 @@
+# RelayFix Voice — non-secret configuration. Secrets live only in .env.
+# Override any field with an environment variable: RELAYFIX_<FIELD>, nested with "__",
+# e.g. RELAYFIX_LLM__MODEL=sarvam-105b-conversations.
+# Model IDs verified against docs.sarvam.ai and pipecat-ai 1.18.0 source on 2026-12-12.
+
+config_version: 1
+tenant_id: synthetic
+plan_tier: payg                 # payg | pro | growth | business (selects pricing tier)
+pricing_registry_path: config/pricing.yaml
+reports_dir: reports
+
+stt:
+  provider: sarvam
+  model: "saaras:v4"            # realtime WebSocket accepts only saaras:v4 (or legacy saaras:v3-realtime)
+  # Live 2026-12-13: with hi-IN, English speech came out garbled ("when will it get fixed" ->
+  # "cooked" / "peace", "order" -> "other"). Trying "auto" (per-utterance detection).
+  language: auto                # hi-IN (baseline) | auto
+  mode: codemix                 # Hinglish output; applies to final transcripts
+  sample_rate: 16000            # realtime STT accepts 8000 or 16000 only
+  # Live test 2026-12-12: with Sarvam's server-side endpointing ("vad"), 1.3-1.8 s of each
+  # 1.5-2.0 s response was waiting for its end-of-speech decision. "manual" (local Silero VAD
+  # + Smart Turn decide, then Pipecat sends Sarvam speech_end) was run early (M4 work, user-
+  # approved) on 2026-12-12: 2 sessions, 9 turns, response p50 0.51 s / p95 0.86 s vs 1.61 s /
+  # 2.09 s on "vad" (14 sessions). Final transcripts arrived before each turn ended. STT billing
+  # is unchanged: audio is still streamed continuously.
+  endpointing: manual           # vad (baseline) | manual
+  preroll_ms: 500               # manual only: resend the last 0.5 s after speech_start (first word)
+  # Live 2026-12-13: the hint "order number" pulled "my order details" to "my order number";
+  # hints bias recognition toward listed phrases, so keep them to single domain words.
+  keyterms: [order, details, delivery, delivered, tracking, refund, return, replacement,
+             cancel, cancellation, fixed, status, payment, courier, parcel, dispatch, invoice]
+
+llm:
+  provider: sarvam
+  # Compared live 2026-12-12 (8 vs 5 turns): -conversations LLM first token 0.10-0.14 s vs
+  # 0.09-0.27 s, same reply length (~70 TTS chars), same price. No measurable winner; keep
+  # sarvam-105b because only it accepts reasoning_effort, which M3 tool calls may need.
+  model: sarvam-105b            # alternative: sarvam-105b-conversations (32K, no reasoning)
+  system_prompt_path: config/prompts/assistant.md
+  max_tokens: 300               # replies must stay short: TTS characters cost money
+  temperature: null             # null = provider default
+  # Live test 2026-12-12: with the provider default (reasoning on), a turn used 299 of 300
+  # completion tokens on reasoning and produced no reply (silent bot). "none" until M3 tools
+  # need reasoning; Pipecat notes sarvam-105b may skip tool calls in Hindi without it.
+  reasoning_effort: none        # none|low|medium|high|max (sarvam-105b only); must be null for -conversations
+
+tts:
+  provider: sarvam
+  model: "bulbul:v4-flash"      # set explicitly: Pipecat's default is bulbul:v3
+  language: hi-IN
+  voice: null                   # null = adapter default; M1 picks a Hinglish voice from Sarvam's catalogue
+  sample_rate: 24000
+
+session:
+  max_duration_s: 600
+  idle_timeout_s: 60
+  greeting: "नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?"
+  error_message: "माफ़ कीजिए, अभी तकनीकी दिक्कत है। कृपया थोड़ी देर बाद फिर कॉल करें।"
+  empty_reply_message: "माफ़ कीजिए, क्या आप फिर से बोल सकते हैं?"  # null = stay silent

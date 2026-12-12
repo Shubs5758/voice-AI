@@ -1,0 +1,114 @@
+"""Reply-language hint and trailing-offer trimming."""
+
+import pytest
+from pipecat.frames.frames import (
+    LLMContextFrame,
+    LLMFullResponseEndFrame,
+    LLMFullResponseStartFrame,
+    LLMTextFrame,
+)
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.tests.utils import run_test
+
+from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer, is_offer
+from relayfix_voice.pipeline.reply_language import Lang, ReplyLanguageHint, classify
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("How to know my order details?", Lang.ENGLISH),  # live transcript, 2026-12-12
+        ("No, thanks.", Lang.ENGLISH),
+        ("भाई मेरा order कब तक आएगा?", Lang.HINDI),
+        ("तो ना हो तो। Order details.", Lang.HINDI),  # live transcript, 2026-12-12
+        ("Actually I want to know my order. ठीक।", Lang.ENGLISH),  # live, 2026-12-13
+        ("Mera order 1001 kab tak deliver hoga?", Lang.HINGLISH),
+        ("ok", None),
+        ("हाँ", None),
+    ],
+)
+def test_classify(text: str, lang: Lang | None) -> None:
+    assert classify(text) == lang
+
+
+def _context(*user_texts: str) -> LLMContext:
+    ctx = LLMContext()
+    ctx.add_message({"role": "assistant", "content": "नमस्ते!"})
+    for text in user_texts:
+        ctx.add_message({"role": "user", "content": text})
+    return ctx
+
+
+async def test_hint_added_to_latest_user_message_only() -> None:
+    choices: list[Lang] = []
+    hint = ReplyLanguageHint(on_choice=choices.append)
+    ctx = _context("मेरा ऑर्डर कहाँ है?")
+    await run_test(hint, frames_to_send=[LLMContextFrame(context=ctx)])
+    ctx.add_message({"role": "assistant", "content": "अभी नहीं देख सकता।"})
+    ctx.add_message({"role": "user", "content": "How to know my order details?"})
+    await run_test(hint, frames_to_send=[LLMContextFrame(context=ctx)])
+    users = [m["content"] for m in ctx.messages if m["role"] == "user"]
+    assert users[0] == "मेरा ऑर्डर कहाँ है?"  # old hint removed
+    assert users[1].endswith("[Language: Reply in English only.]")
+    assert choices == [Lang.HINDI, Lang.ENGLISH]
+
+
+async def test_short_turn_keeps_previous_language() -> None:
+    hint = ReplyLanguageHint()
+    ctx = _context("Where is my parcel right now?")
+    await run_test(hint, frames_to_send=[LLMContextFrame(context=ctx)])
+    ctx.add_message({"role": "user", "content": "ok"})
+    await run_test(hint, frames_to_send=[LLMContextFrame(context=ctx)])
+    assert ctx.messages[-1]["content"].endswith("[Language: Reply in English only.]")
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "क्या मैं आपकी किसी और चीज़ में मदद कर सकता हूँ?",  # live, 2026-12-12
+        "मैं आपकी कोई और मदद कर सकता हूँ?",  # live, 2026-12-12
+        "Is there anything else I can help you with?",
+        "Kya main aapki kisi aur cheez mein madad kar sakta hoon?",  # live, 2026-12-12
+    ],
+)
+def test_offer_detected(sentence: str) -> None:
+    assert is_offer(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    ["अभी order lookup connected नहीं है।", "I can help with returns and delivery questions."],
+)
+def test_normal_sentence_is_not_offer(sentence: str) -> None:
+    assert not is_offer(sentence)
+
+
+async def _trim(chunks: list[str]) -> tuple[str, list[int]]:
+    trimmed: list[int] = []
+    frames = [
+        LLMFullResponseStartFrame(),
+        *(LLMTextFrame(c) for c in chunks),
+        LLMFullResponseEndFrame(),
+    ]
+    down, _ = await run_test(OfferTrimmer(on_trim=trimmed.append), frames_to_send=frames)
+    return "".join(f.text for f in down if isinstance(f, LLMTextFrame)), trimmed
+
+
+async def test_trailing_offer_is_dropped() -> None:
+    text, trimmed = await _trim(
+        ["अभी order lookup ", "connected नहीं है। ", "क्या मैं और कोई मदद कर सकता हूँ?"]
+    )
+    assert text == "अभी order lookup connected नहीं है। "
+    assert trimmed == [len("क्या मैं और कोई मदद कर सकता हूँ?")]
+
+
+async def test_offer_followed_by_more_text_is_kept() -> None:
+    text, trimmed = await _trim(["Anything else I can help with? ", "Your return is open."])
+    assert text == "Anything else I can help with? Your return is open."
+    assert trimmed == []
+
+
+async def test_unpunctuated_trailing_offer_is_dropped() -> None:
+    text, trimmed = await _trim(["Okay. ", "Anything else I can help you with"])
+    assert text == "Okay. "
+    assert len(trimmed) == 1
