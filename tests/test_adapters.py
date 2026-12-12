@@ -213,3 +213,83 @@ async def test_no_preroll_with_server_endpointing() -> None:
 def test_configured_preroll_reaches_the_service(cfg, secrets) -> None:
     stt = build_stt(cfg.stt, secrets)
     assert stt._preroll_ms == cfg.stt.preroll_ms
+
+
+# ------------------------------------------------------- silence suppression (M4 experiment)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _holding_service(clock: FakeClock) -> tuple[BilledSarvamRealtimeSTTService, FakeWebSocket]:
+    svc = _service(endpointing="manual", preroll_ms=500, stream_silence=False, clock=clock)
+    svc._sample_rate = 16000
+    ws = FakeWebSocket()
+    svc._websocket = ws
+    return svc, ws
+
+
+async def test_silence_is_held_not_streamed() -> None:
+    svc, ws = _holding_service(FakeClock())
+    for _ in range(40):  # two seconds with no utterance open
+        await svc._send_audio_chunk(CHUNK_50MS)
+    assert _audio_messages(ws) == []
+
+
+async def test_utterance_gets_preroll_once_then_live_audio() -> None:
+    svc, ws = _holding_service(FakeClock())
+    for _ in range(40):
+        await svc._send_audio_chunk(CHUNK_50MS)
+    svc._turn_open = True  # what VADUserStartedSpeakingFrame does after speech_start
+    await svc._send_preroll()
+    for _ in range(4):
+        await svc._send_audio_chunk(CHUNK_50MS)
+    preroll, *live = _audio_messages(ws)
+    assert len(preroll) == 10 * len(CHUNK_50MS)  # only the last 0.5 s, sent once
+    assert len(live) == 4
+    svc._turn_open = False  # VADUserStoppedSpeakingFrame
+    await svc._send_audio_chunk(CHUNK_50MS)
+    assert len(_audio_messages(ws)) == 5  # held again
+
+
+async def test_keepalive_ping_while_holding_silence() -> None:
+    clock = FakeClock()
+    svc, ws = _holding_service(clock)
+    await svc._send_audio_chunk(CHUNK_50MS)
+    assert not [m for m in ws.sent if m.get("event") == "ping"]
+    clock.now += 21
+    await svc._send_audio_chunk(CHUNK_50MS)
+    await svc._send_audio_chunk(CHUNK_50MS)
+    assert [m["event"] for m in ws.sent] == ["ping"]  # one ping, no audio
+
+
+async def test_streaming_mode_still_streams_everything() -> None:
+    svc = _service(endpointing="manual", preroll_ms=500, stream_silence=True)
+    svc._sample_rate = 16000
+    ws = FakeWebSocket()
+    svc._websocket = ws
+    for _ in range(10):
+        await svc._send_audio_chunk(CHUNK_50MS)
+    assert len(_audio_messages(ws)) == 10
+
+
+def test_configured_stream_silence_reaches_the_service(cfg, secrets) -> None:
+    stt = build_stt(cfg.stt, secrets)
+    assert stt._stream_silence == cfg.stt.stream_silence
+
+
+async def test_audio_sent_counts_what_reaches_the_socket() -> None:
+    svc, _ = _holding_service(FakeClock())
+    svc._record_stt_audio_usage(CHUNK_50MS * 40)  # Pipecat's input-side count: ignored
+    for _ in range(40):
+        await svc._send_audio_chunk(CHUNK_50MS)  # held
+    assert svc._stt_usage_pending_seconds == 0
+    svc._turn_open = True
+    await svc._send_preroll()
+    await svc._send_audio_chunk(CHUNK_50MS)
+    assert svc._stt_usage_pending_seconds == pytest.approx(0.55)

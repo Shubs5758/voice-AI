@@ -34,7 +34,9 @@ rates:
       session.end reports audio_duration_s as the billed audio. Minimums not stated.
       Reconciled 2026-12-12 against the usage dashboard CSV: 14 sessions, 426.14 s reported
       by session.end, dashboard 429 s = the sum of each session rounded UP to a whole second.
-      Streamed silence is billed (audio_duration_s = audio streamed).
+      Streamed silence is billed (audio_duration_s = audio streamed) with server (vad)
+      endpointing. With manual endpointing only audio inside speech_start..speech_end is
+      billed (2026-12-13: dashboard 44 s vs 239 s reported by session.end).
 
   # ---------------------------------------------------------------- Sarvam TTS
   - sku: sarvam.tts.bulbul-v4-flash

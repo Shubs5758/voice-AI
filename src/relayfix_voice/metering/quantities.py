@@ -34,7 +34,8 @@ def weakest(*bases: Basis) -> Basis:
 
 
 def _join_sources(*sources: str) -> str:
-    return "+".join(sorted(set(sources)))
+    # Flatten earlier joins so a running total names each source once.
+    return "+".join(sorted({part for source in sources for part in source.split("+")}))
 
 
 @dataclass(frozen=True, slots=True)

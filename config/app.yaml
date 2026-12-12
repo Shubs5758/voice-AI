@@ -24,7 +24,9 @@ stt:
   # 2.09 s on "vad" (14 sessions). Final transcripts arrived before each turn ended. STT billing
   # is unchanged: audio is still streamed continuously.
   endpointing: manual           # vad (baseline) | manual
-  preroll_ms: 500               # manual only: resend the last 0.5 s after speech_start (first word)
+  preroll_ms: 500               # manual only: send the last 0.5 s after speech_start (first word)
+  # M4 experiment (2026-12-13): stop streaming silence; STT bills only speech + pre-roll.
+  stream_silence: false         # manual only; true = stream the whole call (baseline)
   # Live 2026-12-13: the hint "order number" pulled "my order details" to "my order number";
   # hints bias recognition toward listed phrases, so keep them to single domain words.
   keyterms: [order, details, delivery, delivered, tracking, refund, return, replacement,
@@ -57,3 +59,8 @@ session:
   greeting: "नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?"
   error_message: "माफ़ कीजिए, अभी तकनीकी दिक्कत है। कृपया थोड़ी देर बाद फिर कॉल करें।"
   empty_reply_message: "माफ़ कीजिए, क्या आप फिर से बोल सकते हैं?"  # null = stay silent
+
+turn:
+  # Live 2026-12-13: "Yeah, okay. Thanks." was judged incomplete and answered after the
+  # 3 s default. Lower = faster on short phrases, more risk of cutting in on long pauses.
+  smart_turn_stop_secs: 1.5     # manual endpointing only

@@ -57,6 +57,9 @@ EMPTY_LLM_REPLIES = "empty_llm_replies"
 OFFERS_TRIMMED = "offer_sentences_trimmed"
 OFFER_CHARS_TRIMMED = "offer_chars_trimmed"
 REPLY_LANGUAGE = "reply_language_{}"
+# An identifier, not a phrase: sources are joined into totals, and the report privacy
+# check treats long strings as free text (live 2026-12-13: a 2 s session lost its report).
+NO_LLM_REQUEST_SOURCE = "session.no_llm_request"
 
 CALL_ENDING_CATEGORIES = frozenset(
     {
@@ -129,7 +132,12 @@ class VoiceSession:
             self.ledger.count_event(event, 0)
         self.turns = TurnTracker(self.ledger, clock=clock)
         self.metering = MeteringObserver(self.ledger, self.turns.current_turn_id, clock)
-        self.on_billed_audio = billed_audio_recorder(self.ledger, self.turns.current_turn_id, clock)
+        self.on_billed_audio = billed_audio_recorder(
+            self.ledger,
+            self.turns.current_turn_id,
+            clock,
+            upper_bound=cfg.stt.endpointing == "manual" and cfg.stt.stream_silence,
+        )
         self.worker: PipelineWorker | None = None
         self.services: Services | None = None
         self.report_path: Path | None = None
@@ -248,7 +256,7 @@ class VoiceSession:
                 UsageEvent(
                     session_id=self.ledger.session_id,
                     kind=kind,
-                    quantity=Measured.known(0, Basis.OBSERVED, "no LLM request in session"),
+                    quantity=Measured.known(0, Basis.OBSERVED, NO_LLM_REQUEST_SOURCE),
                     provider=self.cfg.llm.provider,
                     model=self.cfg.llm.model,
                     ts=self._clock(),

@@ -70,11 +70,13 @@ per-turn latency (end of user speech → first agent audio) and interruption lat
   Model both telephony routes; do not use ₹0.38 for the SIP path.
 - Sarvam lists lower STT/TTS rates on Pro/Growth/Business plans. Keep plan tier in the registry.
 - `sarvam-105b` pricing is introductory until end of 2026. Treat its 2027 rate as unknown.
-- Reconciled 2026-12-12 with the usage dashboard (docs/reports/M2_reconciliation.md): streaming
-  STT bills the audio streamed, silence included, each session rounded up to a whole second.
-  A browser streams continuously, so billed STT ≈ connected time. TTS characters match exactly.
-  So VAD saves STT money only if audio is not streamed; do not claim savings until a controlled
-  test shows it on the dashboard.
+- Reconciled with the usage dashboard (docs/reports/M2_reconciliation.md), TTS characters
+  match exactly. STT, each session rounded up to a whole second:
+  - `endpointing: vad` (server): bills all audio streamed, silence included (2026-12-12).
+  - `endpointing: manual`: bills only audio inside speech_start..speech_end, although
+    `session.end.audio_duration_s` still reports everything streamed (2026-12-13: 44 s billed
+    vs 239 s reported). Reports label that figure an upper-bound estimate unless
+    `stream_silence: false`, which sends only speech + pre-roll so reported = billed.
 
 ## Secrets and spending
 - API keys live only in `.env` (gitignored). Never read, print, log or commit `.env`.

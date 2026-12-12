@@ -47,6 +47,9 @@ class STTConfig(_Section):
     keyterms: list[str] | None = Field(default=None, max_length=50)
     # Manual endpointing only: audio resent after speech_start so the first word is kept.
     preroll_ms: int = Field(default=0, ge=0, le=2000)
+    # Manual endpointing only: False = send audio to the provider only during user speech
+    # (plus pre-roll). The provider bills streamed audio, silence included.
+    stream_silence: bool = True
 
 
 class LLMConfig(_Section):
@@ -85,6 +88,12 @@ class SessionConfig(_Section):
     empty_reply_message: str | None = None
 
 
+class TurnConfig(_Section):
+    # Manual endpointing: longest silence before a turn the Smart Turn model judged
+    # "incomplete" is ended anyway (Pipecat default 3 s).
+    smart_turn_stop_secs: float = Field(default=3.0, gt=0, le=10)
+
+
 class AppConfig(BaseSettings):
     """Non-secret application configuration."""
 
@@ -104,6 +113,7 @@ class AppConfig(BaseSettings):
     llm: LLMConfig
     tts: TTSConfig
     session: SessionConfig
+    turn: TurnConfig = TurnConfig()
 
     @classmethod
     def settings_customise_sources(

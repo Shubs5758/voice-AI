@@ -15,6 +15,12 @@ every turn was lost (live 2026-12-13: "I want to know..." -> "Want to know...",
 is kept and sent again right after ``speech_start``. That audio is billed twice
 (~0.5 s per turn); billed seconds still come from Sarvam, so cost stays exact.
 
+With ``stream_silence=False`` (manual mode only) audio is not streamed while no
+utterance is open: it is held as pre-roll and sent when ``speech_start`` opens one.
+Sarvam bills streamed audio, silence included (reconciled 2026-12-12), so this bills
+roughly speech + pre-roll instead of the whole call. A Sarvam ``ping`` every
+``keepalive_s`` keeps the socket open (Sarvam closes it after 60 s without audio).
+
 It overrides private methods (``_disconnect``, ``_handle_session_end``,
 ``_send_audio_chunk``) of the pinned pipecat-ai version; ``tests/test_adapters.py``
 fails if they disappear.
@@ -23,13 +29,14 @@ fails if they disappear.
 from __future__ import annotations
 
 import asyncio
+import time
 from collections import deque
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
 from loguru import logger
-from pipecat.frames.frames import Frame, VADUserStartedSpeakingFrame
+from pipecat.frames.frames import Frame, VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.services.stt_service import STTService
@@ -41,6 +48,8 @@ BilledAudioCallback = Callable[[Decimal, str | None], None]
 """Called with (billed seconds, provider request id) once per Sarvam STT session."""
 
 DEFAULT_SESSION_END_WAIT_S = 2.0
+# Sarvam closes a realtime socket after 60 s without audio; ping well inside that.
+DEFAULT_KEEPALIVE_S = 20.0
 
 
 class BilledSarvamRealtimeSTTService(SarvamRealtimeSTTService):
@@ -50,37 +59,80 @@ class BilledSarvamRealtimeSTTService(SarvamRealtimeSTTService):
         on_billed_audio: BilledAudioCallback | None = None,
         session_end_wait_s: float = DEFAULT_SESSION_END_WAIT_S,
         preroll_ms: int = 0,
+        stream_silence: bool = True,
+        keepalive_s: float = DEFAULT_KEEPALIVE_S,
+        clock: Callable[[], float] = time.monotonic,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
         self._preroll_ms = preroll_ms
-        self._recent: deque[bytes] = deque()  # chunks sent, newest last
+        self._stream_silence = stream_silence
+        self._keepalive_s = keepalive_s
+        self._clock = clock
+        self._recent: deque[bytes] = deque()  # pre-roll ring, newest last
         self._recent_bytes = 0
+        self._turn_open = False  # between speech_start and speech_end (manual mode)
+        self._last_sent = clock()
         self._on_billed_audio = on_billed_audio
         self._session_end_wait_s = session_end_wait_s
         self._session_end_received = asyncio.Event()
         self._end_sent = False
 
+    @property
+    def _holding_silence(self) -> bool:
+        """Manual mode with silence suppression, and no utterance open."""
+        return self._endpointing == "manual" and not self._stream_silence and not self._turn_open
+
+    def _record_stt_audio_usage(self, audio: bytes | bytearray) -> None:
+        """Pipecat counts audio when it reaches the service; we count it when sent.
+
+        Held silence is never sent, and pre-roll is sent (and billed) again, so the
+        ledger's "audio sent" must follow the socket, not the input.
+        """
+
+    def _count_sent(self, chunk: bytes) -> None:
+        super()._record_stt_audio_usage(chunk)
+
     def _preroll_limit_bytes(self) -> int:
         return int(self.sample_rate * 2 * self._preroll_ms / 1000)  # 16-bit mono PCM
 
-    async def _send_audio_chunk(self, chunk: bytes) -> None:
-        await super()._send_audio_chunk(chunk)
-        if self._preroll_ms <= 0 or self._endpointing != "manual":
-            return
+    def _remember(self, chunk: bytes) -> None:
         self._recent.append(chunk)
         self._recent_bytes += len(chunk)
         limit = self._preroll_limit_bytes()
         while self._recent and self._recent_bytes - len(self._recent[0]) >= limit:
             self._recent_bytes -= len(self._recent.popleft())
 
+    async def _send_audio_chunk(self, chunk: bytes) -> None:
+        if self._holding_silence:
+            # Not streamed, so not billed. Kept only as pre-roll for the next utterance.
+            if self._preroll_ms > 0:
+                self._remember(chunk)
+            if self._clock() - self._last_sent >= self._keepalive_s:
+                await self._send_json({"event": "ping"})  # Sarvam's keepalive (Pipecat's choice)
+                self._last_sent = self._clock()
+            return
+        await super()._send_audio_chunk(chunk)
+        self._count_sent(chunk)
+        self._last_sent = self._clock()
+        if self._preroll_ms > 0 and self._endpointing == "manual" and not self._turn_open:
+            self._remember(chunk)
+
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
-        await super().process_frame(frame, direction)  # sends speech_start in manual mode
+        # The parent sends speech_start / (flush + speech_end) for these in manual mode.
+        await super().process_frame(frame, direction)
         if isinstance(frame, VADUserStartedSpeakingFrame):
+            self._turn_open = True
             await self._send_preroll()
+        elif isinstance(frame, VADUserStoppedSpeakingFrame):
+            self._turn_open = False
 
     async def _send_preroll(self) -> None:
-        """Resend recent audio inside the utterance that speech_start just opened."""
+        """Send the audio just before speech_start inside the utterance it opened.
+
+        Streaming silence: this audio was already sent once (billed twice).
+        Holding silence: it was never sent (billed once).
+        """
         if self._endpointing != "manual" or self._preroll_ms <= 0 or not self._recent:
             return
         preroll = b"".join(self._recent)
@@ -89,8 +141,10 @@ class BilledSarvamRealtimeSTTService(SarvamRealtimeSTTService):
         if not self._is_websocket_open():
             return
         try:
-            # The parent's method: resent audio must not be buffered again.
+            # The parent's method: pre-roll must not be held or remembered again.
             await SarvamRealtimeSTTService._send_audio_chunk(self, preroll)
+            self._count_sent(preroll)
+            self._last_sent = self._clock()
         except Exception as exc:  # a lost pre-roll must not break the turn
             logger.warning(f"{self}: pre-roll not sent: {exc}")
 
@@ -160,6 +214,7 @@ def build_sarvam_stt(
         endpointing=cfg.endpointing,
         keyterms=cfg.keyterms,
         preroll_ms=cfg.preroll_ms,
+        stream_silence=cfg.stream_silence,
         settings=SarvamRealtimeSTTService.Settings(**settings_kwargs),
         on_billed_audio=on_billed_audio,
     )

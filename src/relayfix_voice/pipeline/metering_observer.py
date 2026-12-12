@@ -149,9 +149,24 @@ def billed_audio_recorder(
     ledger: SessionLedger,
     current_turn_id: Callable[[], str | None] = lambda: None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    *,
+    upper_bound: bool = False,
 ) -> Callable[[Decimal, str | None], None]:
-    """Callback for ``BilledSarvamRealtimeSTTService``: records provider-billed seconds."""
+    """Callback for ``BilledSarvamRealtimeSTTService``: records provider-billed seconds.
+
+    ``session.end.audio_duration_s`` is the audio streamed. Reconciled with the dashboard:
+    with server endpointing that is exactly what Sarvam bills (2026-12-12); with manual
+    endpointing Sarvam bills only audio inside speech_start..speech_end (2026-12-13: 44 s
+    billed vs 239 s reported). So when manual mode also streams silence the figure is an
+    upper bound, recorded as an estimate rather than as the provider's bill.
+    """
     counter = 0
+    basis = Basis.ESTIMATED if upper_bound else Basis.PROVIDER_REPORTED
+    source = (
+        "sarvam.session.end.audio_duration_s.upper_bound"
+        if upper_bound
+        else "sarvam.session.end.audio_duration_s"
+    )
 
     def record(seconds: Decimal, request_id: str | None) -> None:
         nonlocal counter
@@ -161,9 +176,7 @@ def billed_audio_recorder(
             UsageEvent(
                 session_id=ledger.session_id,
                 kind=UsageKind.STT_BILLED_SECONDS,
-                quantity=Measured.known(
-                    seconds, Basis.PROVIDER_REPORTED, "sarvam.session.end.audio_duration_s"
-                ),
+                quantity=Measured.known(seconds, basis, source),
                 provider=ref.provider,
                 model=ref.model,
                 ts=clock(),

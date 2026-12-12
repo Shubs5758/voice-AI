@@ -55,3 +55,10 @@ def test_downgrade_never_strengthens() -> None:
 def test_json_keeps_exact_decimal_as_string() -> None:
     m = Measured.known("0.1", Basis.OBSERVED, "x")
     assert m.to_json() == {"value": "0.1", "basis": "observed", "source": "x"}
+
+
+def test_running_total_names_each_source_once() -> None:
+    a = Measured.known(1, Basis.OBSERVED, "a")
+    b = Measured.known(1, Basis.OBSERVED, "b")
+    total = a + b + a + b + a
+    assert total.source == "a+b"

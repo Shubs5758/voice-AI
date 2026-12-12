@@ -28,6 +28,7 @@ from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
 from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer
 from relayfix_voice.pipeline.reply_language import ReplyLanguageHint
 from relayfix_voice.pipeline.stale_audio_guard import StaleAudioGuard
+from relayfix_voice.pipeline.turn_strategies import build_user_turn_strategies
 from relayfix_voice.pricing import load_registry
 from relayfix_voice.session import Services, VoiceSession
 
@@ -53,7 +54,10 @@ async def bot(runner_args: RunnerArguments) -> None:
     )
     aggregators = LLMContextAggregatorPair(
         LLMContext(),
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()),
+        user_params=LLMUserAggregatorParams(
+            vad_analyzer=SileroVADAnalyzer(),
+            user_turn_strategies=build_user_turn_strategies(cfg),
+        ),
     )
     worker = session.build_worker(
         [

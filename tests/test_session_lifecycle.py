@@ -199,7 +199,7 @@ def test_session_without_llm_request_has_known_zero_llm_usage(cfg, registry) -> 
     (report,) = _reports(cfg)
     for kind in ("llm_input_tokens", "llm_cached_input_tokens", "llm_output_tokens"):
         assert report["usage"][kind]["value"] == "0"
-        assert report["usage"][kind]["source"] == "no LLM request in session"
+        assert report["usage"][kind]["source"] == "session.no_llm_request"
     assert report["pipeline_events"]["llm_requests"] == 0
     assert "llm.input" not in (report["cost"]["api"]["unknown_components"] or [])
 
@@ -211,3 +211,56 @@ def test_llm_request_with_lost_metrics_stays_unknown(cfg, registry) -> None:
     (report,) = _reports(cfg)
     assert report["usage"]["llm_input_tokens"]["value"] is None
     assert report["cost"]["api"]["partial"] is True
+
+
+def test_short_session_with_stt_and_tts_but_no_llm_still_writes_its_report(cfg, registry) -> None:
+    """Live 2026-12-13: greeting only, then hang-up. The report must pass the privacy check."""
+    from datetime import UTC, datetime
+
+    from relayfix_voice.metering.ledger import UsageEvent, UsageKind
+    from relayfix_voice.metering.quantities import Basis, Measured
+
+    session = VoiceSession(cfg, registry, session_id="s-greeting-only")
+    stt_src = "sarvam.session.end.audio_duration_s"
+    tts_src = "pipecat.TTSUsageMetricsData"
+    for kind, value, basis, source, svc in (
+        (UsageKind.STT_BILLED_SECONDS, 1, Basis.PROVIDER_REPORTED, stt_src, cfg.stt),
+        (UsageKind.TTS_CHARS_REQUESTED, 38, Basis.OBSERVED, tts_src, cfg.tts),
+        (UsageKind.TTS_CHARS_SYNTHESIZED, 38, Basis.OBSERVED, tts_src, cfg.tts),
+    ):
+        session.ledger.record(
+            UsageEvent(
+                session_id="s-greeting-only",
+                kind=kind,
+                quantity=Measured.known(value, basis, source),
+                provider=svc.provider,
+                model=svc.model,
+                ts=datetime.now(UTC),
+            )
+        )
+    session.finalize()
+    (report,) = _reports(cfg)
+    api = report["cost"]["api"]
+    assert not api["unknown_components"]  # STT, LLM (known zero) and TTS all priced
+    assert api["total"]["value"] is not None
+
+
+@pytest.mark.parametrize(
+    ("endpointing", "stream_silence", "basis"),
+    [
+        ("vad", True, "provider_reported"),  # dashboard matched 2026-12-12
+        ("manual", False, "provider_reported"),  # only speech is streamed
+        ("manual", True, "estimated"),  # dashboard billed far less 2026-12-13
+    ],
+)
+def test_billed_stt_basis_follows_what_sarvam_actually_bills(
+    cfg, registry, endpointing, stream_silence, basis
+) -> None:
+    from decimal import Decimal
+
+    stt = cfg.stt.model_copy(update={"endpointing": endpointing, "stream_silence": stream_silence})
+    session = VoiceSession(cfg.model_copy(update={"stt": stt}), registry, session_id="s-basis")
+    session.on_billed_audio(Decimal("12.5"), "req-1")
+    session.finalize()
+    (report,) = _reports(cfg)
+    assert report["usage"]["stt_billed_seconds"]["basis"] == basis
