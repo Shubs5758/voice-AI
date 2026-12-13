@@ -31,6 +31,8 @@ PowerShell 5.1 has no `&&`.
 - Run the browser demo (LIVE, PAID Sarvam calls; ask first): from the project root,
   `uv run python -m relayfix_voice.bot -t webrtc`, then open http://localhost:7860/client
   (live calls verified 2026-12-12, see docs/reports/M1_exit.md). Reports go to `reports/`.
+- Live text checks of tool calling (PAID, ask first): `uv run python scripts/live_tool_call_compare.py`,
+  `uv run python scripts/live_order_dialogues.py`.
 
 If any command here is wrong, fix this file in the same change.
 

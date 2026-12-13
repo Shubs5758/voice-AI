@@ -4,9 +4,10 @@ Cost-optimized voice agent for Indian businesses (English, Hindi, Hinglish). The
 ≤ ₹1 direct cost per connected call minute, proven by measured usage. See
 `docs/PRODUCT_CONTEXT.md` for goals and milestones, `AGENTS.md` for engineering rules.
 
-**Status: M1 (voice pipeline) complete.** Browser mic → Sarvam STT (saaras:v4) → Sarvam
-LLM → Sarvam TTS (bulbul:v4-flash) → speaker, with per-session metering and JSON reports.
-Live results and open gaps: `docs/reports/M1_exit.md`.
+**Status: M3 (read-only order tools) complete.** Browser mic → Sarvam STT (saaras:v4) →
+Sarvam LLM with read-only synthetic order tools → Sarvam TTS (bulbul:v4-flash) → speaker,
+with per-session metering and JSON reports. Exit reports: `docs/reports/M1_exit.md`,
+`M2_baseline.md`, `M2_reconciliation.md`, `M3_exit.md`.
 
 ## Setup (Windows)
 
@@ -49,6 +50,10 @@ uv run python -m relayfix_voice.bot -t webrtc     # run from the project root
 Open http://localhost:7860/client, allow the microphone and talk. Each session writes
 `reports/<session_id>.json` with usage, latency and estimated cost (no transcripts or audio).
 
+Synthetic orders for the demo are in `data/orders.json` (order number + last four phone
+digits, e.g. 1001 / 4821). LIVE, PAID text checks (ask first):
+`uv run python scripts/live_tool_call_compare.py` and `uv run python scripts/live_order_dialogues.py`.
+
 `relayfix` options: `--on YYYY-MM-DD` (price date), `--tier payg|pro|growth|business`;
 `project-cost --scenario unoptimized|optimized|hybrid|all --route sip|voice-api --minutes N`.
 
@@ -67,7 +72,8 @@ src/relayfix_voice/
   projection.py          PRODUCT_CONTEXT cost model, PROJECTED
   cli.py                 the relayfix command
   adapters/              provider builders (STT/LLM/TTS); provider = config change
-  pipeline/              metering observer, turn tracker, stale-audio turn fence
+  pipeline/              metering, turn tracker, stale-audio fence, reply shaping, tool gate
+  tools/                 read-only order backend (mock), verification, policy, tool service
   session.py             one call: pipeline, limits, error policy, exactly-once report
   bot.py                 Pipecat runner entry point (browser / SmallWebRTC)
 tests/                   offline tests; conftest.py blocks non-loopback network

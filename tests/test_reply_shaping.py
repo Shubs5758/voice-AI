@@ -112,3 +112,72 @@ async def test_unpunctuated_trailing_offer_is_dropped() -> None:
     text, trimmed = await _trim(["Okay. ", "Anything else I can help you with"])
     assert text == "Okay. "
     assert len(trimmed) == 1
+
+
+async def test_unspeakable_text_never_reaches_tts() -> None:
+    """Live 2026-12-13: "[[ [[ ..." to max_tokens; TTS rejected it and still billed it."""
+    from pipecat.frames.frames import (
+        LLMFullResponseEndFrame,
+        LLMFullResponseStartFrame,
+        LLMTextFrame,
+    )
+    from pipecat.tests.utils import run_test
+
+    from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer
+
+    down, _ = await run_test(
+        OfferTrimmer(),
+        frames_to_send=[
+            LLMFullResponseStartFrame(),
+            LLMTextFrame("[["),
+            LLMTextFrame(" [[ [["),
+            LLMFullResponseEndFrame(),
+        ],
+    )
+    assert not [f for f in down if isinstance(f, LLMTextFrame)]
+
+
+async def test_unspeakable_reply_gets_the_spoken_fallback() -> None:
+    from pipecat.frames.frames import (
+        LLMFullResponseEndFrame,
+        LLMFullResponseStartFrame,
+        LLMTextFrame,
+        TTSSpeakFrame,
+    )
+    from pipecat.tests.utils import run_test
+
+    from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
+
+    down, _ = await run_test(
+        EmptyReplyGuard("फिर से बोलिए"),
+        frames_to_send=[
+            LLMFullResponseStartFrame(),
+            LLMTextFrame("[[ [["),
+            LLMFullResponseEndFrame(),
+        ],
+    )
+    assert [f.text for f in down if isinstance(f, TTSSpeakFrame)] == ["फिर से बोलिए"]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    ["और कुछ?", "और कुछ जानना है?", "और कुछ जानकारी चाहिए?", "Aur kuch?", "Anything else?"],
+)
+def test_short_offer_questions_from_live_call_are_offers(sentence: str) -> None:
+    from relayfix_voice.pipeline.offer_trimmer import is_offer
+
+    assert is_offer(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "और कुछ नहीं, बस इतना ही।",  # not a question
+        "Tuesday तक BlueDart के through delivery हो जाएगी।",
+        "कृपया order number check करके फिर से बताइए।",
+    ],
+)
+def test_answers_are_not_offers(sentence: str) -> None:
+    from relayfix_voice.pipeline.offer_trimmer import is_offer
+
+    assert not is_offer(sentence)

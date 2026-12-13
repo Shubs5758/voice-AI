@@ -38,8 +38,10 @@ def build_stt(
     return _builder("STT", STT_BUILDERS, cfg.provider)(cfg, secrets, on_billed_audio)
 
 
-def build_llm(cfg: LLMConfig, secrets: Secrets) -> LLMService:
-    return _builder("LLM", LLM_BUILDERS, cfg.provider)(cfg, secrets)
+def build_llm(
+    cfg: LLMConfig, secrets: Secrets, on_event: Callable[[str], None] | None = None
+) -> LLMService:
+    return _builder("LLM", LLM_BUILDERS, cfg.provider)(cfg, secrets, on_event)
 
 
 def build_tts(cfg: TTSConfig, secrets: Secrets) -> TTSService:

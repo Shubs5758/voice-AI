@@ -27,6 +27,8 @@ stt:
   preroll_ms: 500               # manual only: send the last 0.5 s after speech_start (first word)
   # M4 experiment (2026-12-13): stop streaming silence; STT bills only speech + pre-roll.
   stream_silence: false         # manual only; true = stream the whole call (baseline)
+  # auto sometimes writes Hindi in Gujarati script (live 2026-12-13); fold it to Devanagari.
+  fold_gujarati_to_devanagari: true
   # Live 2026-12-13: the hint "order number" pulled "my order details" to "my order number";
   # hints bias recognition toward listed phrases, so keep them to single domain words.
   keyterms: [order, details, delivery, delivered, tracking, refund, return, replacement,
@@ -38,7 +40,7 @@ llm:
   # 0.09-0.27 s, same reply length (~70 TTS chars), same price. No measurable winner; keep
   # sarvam-105b because only it accepts reasoning_effort, which M3 tool calls may need.
   model: sarvam-105b            # alternative: sarvam-105b-conversations (32K, no reasoning)
-  system_prompt_path: config/prompts/assistant.md
+  system_prompt_path: config/prompts/assistant_orders.md   # tools.enabled false: assistant.md
   max_tokens: 300               # replies must stay short: TTS characters cost money
   temperature: null             # null = provider default
   # Live test 2026-12-12: with the provider default (reasoning on), a turn used 299 of 300
@@ -64,3 +66,10 @@ turn:
   # Live 2026-12-13: "Yeah, okay. Thanks." was judged incomplete and answered after the
   # 3 s default. Lower = faster on short phrases, more risk of cutting in on long pauses.
   smart_turn_stop_secs: 1.5     # manual endpointing only
+
+tools:
+  # M3: read-only synthetic order tools (lookup, ETA, cancellation eligibility, escalation).
+  enabled: true
+  backend: mock                 # tools/__init__.py BACKENDS
+  data_path: data/orders.json   # synthetic, dates relative to today
+  max_verification_failures: 3

@@ -1,0 +1,17 @@
+{
+  "_note": "Synthetic orders for the prototype. No real customers. Dates are day offsets from today (negative = past) so the data never goes stale.",
+  "orders": [
+    {"order_id": "1001", "phone_last4": "4821", "status": "dispatched", "items": ["Bluetooth earphones"], "placed_day": -3, "dispatched_day": -1, "eta_day": 2, "courier": "BlueDart"},
+    {"order_id": "1002", "phone_last4": "7310", "status": "placed", "items": ["Cotton kurta", "Dupatta"], "placed_day": 0, "eta_day": 5},
+    {"order_id": "1003", "phone_last4": "5566", "status": "out_for_delivery", "items": ["Mixer grinder"], "placed_day": -4, "dispatched_day": -2, "eta_day": 0, "courier": "Delhivery"},
+    {"order_id": "1004", "phone_last4": "9012", "status": "delivered", "items": ["Running shoes"], "placed_day": -10, "dispatched_day": -8, "delivered_day": -6, "courier": "Ekart"},
+    {"order_id": "1005", "phone_last4": "3344", "status": "packed", "items": ["Phone cover", "Screen guard"], "placed_day": -1, "eta_day": 4},
+    {"order_id": "1006", "phone_last4": "6677", "status": "cancelled", "items": ["Wall clock"], "placed_day": -7, "cancelled_day": -6},
+    {"order_id": "1007", "phone_last4": "1209", "status": "delayed", "items": ["Office chair"], "placed_day": -9, "dispatched_day": -6, "eta_day": 3, "courier": "Delhivery", "delay_reason": "weather"},
+    {"order_id": "1008", "phone_last4": "8080", "status": "returned", "items": ["Saree"], "placed_day": -20, "dispatched_day": -18, "delivered_day": -15, "returned_day": -12, "courier": "BlueDart"},
+    {"order_id": "1009", "phone_last4": "2468", "status": "placed", "items": ["Smart watch"], "placed_day": -2, "eta_day": 6},
+    {"order_id": "1010", "phone_last4": "1357", "status": "dispatched", "items": ["Steel water bottle", "Lunch box"], "placed_day": -2, "dispatched_day": 0, "eta_day": 3, "courier": "Ekart"},
+    {"order_id": "1011", "phone_last4": "4821", "status": "delivered", "items": ["Bedsheet set"], "placed_day": -30, "dispatched_day": -28, "delivered_day": -25, "courier": "Ekart"},
+    {"order_id": "1012", "phone_last4": "9999", "status": "packed", "items": ["Laptop bag"], "placed_day": 0, "eta_day": 3}
+  ]
+}

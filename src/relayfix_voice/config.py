@@ -50,6 +50,8 @@ class STTConfig(_Section):
     # Manual endpointing only: False = send audio to the provider only during user speech
     # (plus pre-roll). The provider bills streamed audio, silence included.
     stream_silence: bool = True
+    # language auto sometimes writes Hindi in Gujarati script; fold it back to Devanagari.
+    fold_gujarati_to_devanagari: bool = False
 
 
 class LLMConfig(_Section):
@@ -94,6 +96,14 @@ class TurnConfig(_Section):
     smart_turn_stop_secs: float = Field(default=3.0, gt=0, le=10)
 
 
+class ToolsConfig(_Section):
+    enabled: bool = False
+    backend: str = "mock"
+    data_path: Path = Path("data/orders.json")
+    # Wrong phone digits allowed per session before order tools lock (then: offer a human).
+    max_verification_failures: PositiveInt = 3
+
+
 class AppConfig(BaseSettings):
     """Non-secret application configuration."""
 
@@ -114,6 +124,7 @@ class AppConfig(BaseSettings):
     tts: TTSConfig
     session: SessionConfig
     turn: TurnConfig = TurnConfig()
+    tools: ToolsConfig = ToolsConfig()
 
     @classmethod
     def settings_customise_sources(

@@ -22,6 +22,8 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from relayfix_voice.pipeline.empty_reply_guard import is_speakable
+
 _OFFER = re.compile(
     r"(anything else|something else|help you with (anything|something)|any other help"
     r"|और (कोई|किसी)|किसी और|कोई और|और क्या"
@@ -30,10 +32,18 @@ _OFFER = re.compile(
 )
 _HELP = re.compile(r"(help|assist|मदद|सहायता|madad|sahayata)", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"[.?!।]+\s*")
+# Short questions that open with "anything else" need no help word (live 2026-12-13:
+# "और कुछ?", "और कुछ जानना है?", "और कुछ जानकारी चाहिए?").
+_SHORT_OFFER = re.compile(
+    r"^(और कुछ|aur kuch|aur kuchh|anything else|something else)[^.?!।]{0,30}\?$",
+    re.IGNORECASE,
+)
 
 
 def is_offer(sentence: str) -> bool:
     """A short sentence offering more help, in English, Hindi or Hinglish."""
+    if _SHORT_OFFER.match(sentence):
+        return True
     return len(sentence) <= 90 and bool(_OFFER.search(sentence)) and bool(_HELP.search(sentence))
 
 
@@ -45,7 +55,8 @@ class OfferTrimmer(FrameProcessor):
         self._held = ""  # a complete offer sentence, waiting to see what follows
 
     async def _emit(self, text: str) -> None:
-        if text:
+        # Text with no letter or digit ("[[ [[", a stray "...") is never sent to TTS.
+        if text and is_speakable(text):
             await self.push_frame(LLMTextFrame(text))
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:

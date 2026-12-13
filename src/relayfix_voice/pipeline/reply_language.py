@@ -124,7 +124,7 @@ def classify(text: str) -> Lang | None:
     return Lang.HINGLISH
 
 
-def _strip_hint(content: str) -> str:
+def strip_hint(content: str) -> str:
     return _HINT_RE.sub("", content)
 
 
@@ -154,7 +154,7 @@ class ReplyLanguageHint(FrameProcessor):
                 and message.get("role") == "user"
                 and isinstance(message.get("content"), str)
             ):
-                message["content"] = _strip_hint(message["content"])
+                message["content"] = strip_hint(message["content"])
                 last_user = message
         if last_user is None:
             return

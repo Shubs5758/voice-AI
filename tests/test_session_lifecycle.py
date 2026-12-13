@@ -12,6 +12,7 @@ from pipecat.utils.errors import ErrorCategory
 from relayfix_voice.config import load_app_config
 from relayfix_voice.pricing import load_registry
 from relayfix_voice.session import Services, VoiceSession
+from relayfix_voice.tools.service import TOOL_EVENTS
 
 
 class Recorder(FrameProcessor):
@@ -188,6 +189,10 @@ def test_report_counts_pipeline_events_from_known_zero(cfg, registry) -> None:
         "reply_language_en": 0,
         "reply_language_hi": 0,
         "reply_language_hinglish": 0,
+        **dict.fromkeys(TOOL_EVENTS, 0),  # tools.enabled in app.yaml
+        "stt_gujarati_folded_to_devanagari": 0,
+        "tool_required_turns": 0,
+        "llm_required_call_retried": 0,
     }
     assert by_id["s-quiet"] == {"stale_audio_frames_dropped": 0, "empty_llm_replies": 0, **zeros}
     assert by_id["s-busy"] == {"stale_audio_frames_dropped": 1, "empty_llm_replies": 2, **zeros}

@@ -332,3 +332,27 @@ async def test_observer_counts_llm_requests_delivered_to_the_llm() -> None:
             )
         )
     assert ledger.event_counts == {"llm_requests": 2, "llm_speculative_requests": 1}
+
+
+async def test_empty_reply_guard_skips_a_response_cancelled_by_an_interruption() -> None:
+    """Live 2026-12-13: the caller spoke again 0.1 s into a reply; the interruption (a system
+    frame) overtook the response start, and the cancelled response got the fallback."""
+    from pipecat.frames.frames import (
+        InterruptionFrame,
+        LLMFullResponseEndFrame,
+        LLMFullResponseStartFrame,
+        TTSSpeakFrame,
+    )
+    from pipecat.tests.utils import run_test
+
+    from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
+
+    empties: list[int] = []
+    guard = EmptyReplyGuard("फिर से बोलिए", on_empty=lambda: empties.append(1))
+    start = LLMFullResponseStartFrame()  # created before the interruption...
+    end = LLMFullResponseEndFrame()
+    interruption = InterruptionFrame()
+    # ...but processed after it.
+    down, _ = await run_test(guard, frames_to_send=[interruption, start, end])
+    assert not any(isinstance(f, TTSSpeakFrame) for f in down)
+    assert empties == []

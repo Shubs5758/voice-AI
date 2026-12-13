@@ -1,4 +1,4 @@
-"""Browser voice demo (M1).
+"""Browser voice demo (M1; read-only order tools from M3 when ``tools.enabled``).
 
 Run from the project root (config paths are relative to it):
 
@@ -26,11 +26,17 @@ from relayfix_voice.adapters import build_llm, build_stt, build_tts
 from relayfix_voice.config import ConfigError, Secrets, load_app_config
 from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
 from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer
+from relayfix_voice.pipeline.order_tools import build_tools_schema
 from relayfix_voice.pipeline.reply_language import ReplyLanguageHint
+from relayfix_voice.pipeline.script_fold import GujaratiToDevanagari
 from relayfix_voice.pipeline.stale_audio_guard import StaleAudioGuard
+from relayfix_voice.pipeline.tool_gate import OrderNumberToolGate
 from relayfix_voice.pipeline.turn_strategies import build_user_turn_strategies
 from relayfix_voice.pricing import load_registry
 from relayfix_voice.session import Services, VoiceSession
+from relayfix_voice.tools import build_order_backend
+from relayfix_voice.tools.service import OrderTools
+from relayfix_voice.tools.verification import CallerVerifier
 
 
 async def bot(runner_args: RunnerArguments) -> None:
@@ -45,26 +51,45 @@ async def bot(runner_args: RunnerArguments) -> None:
     session = VoiceSession(cfg, registry)
     services = Services(
         stt=build_stt(cfg.stt, secrets, on_billed_audio=session.on_billed_audio),
-        llm=build_llm(cfg.llm, secrets),
+        llm=build_llm(cfg.llm, secrets, on_event=session.on_tool_event),
         tts=build_tts(cfg.tts, secrets),
     )
     transport = SmallWebRTCTransport(
         webrtc_connection=runner_args.webrtc_connection,
         params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
     )
+    context = LLMContext()
+    if cfg.tools.enabled:  # read-only order tools, one verifier per call
+        order_tools = OrderTools(
+            build_order_backend(cfg.tools),
+            CallerVerifier(cfg.tools.max_verification_failures),
+            on_event=session.on_tool_event,
+        )
+        context = LLMContext(tools=build_tools_schema(order_tools, session.on_tool_event))
     aggregators = LLMContextAggregatorPair(
-        LLMContext(),
+        context,
         user_params=LLMUserAggregatorParams(
             vad_analyzer=SileroVADAnalyzer(),
             user_turn_strategies=build_user_turn_strategies(cfg),
         ),
     )
+    script_fold = (
+        [GujaratiToDevanagari(on_fold=session.on_script_folded)]
+        if cfg.stt.fold_gujarati_to_devanagari
+        else []
+    )
     worker = session.build_worker(
         [
             transport.input(),
             services.stt,
+            *script_fold,
             aggregators.user(),
             ReplyLanguageHint(on_choice=session.on_reply_language),
+            *(
+                [OrderNumberToolGate(on_required=session.on_tool_required)]
+                if cfg.tools.enabled
+                else []
+            ),
             services.llm,
             EmptyReplyGuard(cfg.session.empty_reply_message, on_empty=session.on_empty_reply),
             OfferTrimmer(on_trim=session.on_offer_trimmed),

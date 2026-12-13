@@ -48,6 +48,7 @@ from relayfix_voice.pipeline.metering_observer import (
 from relayfix_voice.pipeline.reply_language import Lang
 from relayfix_voice.pipeline.turn_tracker import TurnTracker
 from relayfix_voice.pricing import PricingRegistry
+from relayfix_voice.tools.service import TOOL_EVENTS
 
 # Errors that end the call: Pipecat's permanent categories (bad key, forbidden, malformed)
 # plus QUOTA, because Sarvam's 402 means prepaid credits are exhausted, which will not
@@ -57,6 +58,9 @@ EMPTY_LLM_REPLIES = "empty_llm_replies"
 OFFERS_TRIMMED = "offer_sentences_trimmed"
 OFFER_CHARS_TRIMMED = "offer_chars_trimmed"
 REPLY_LANGUAGE = "reply_language_{}"
+STT_SCRIPT_FOLDED = "stt_gujarati_folded_to_devanagari"
+TOOL_REQUIRED_TURNS = "tool_required_turns"
+LLM_REQUIRED_RETRIED = "llm_required_call_retried"
 # An identifier, not a phrase: sources are joined into totals, and the report privacy
 # check treats long strings as free text (live 2026-12-13: a 2 s session lost its report).
 NO_LLM_REQUEST_SOURCE = "session.no_llm_request"
@@ -128,6 +132,12 @@ class VoiceSession:
             OFFERS_TRIMMED,
             OFFER_CHARS_TRIMMED,
             *(REPLY_LANGUAGE.format(lang.value) for lang in Lang),
+            *(
+                (*TOOL_EVENTS, TOOL_REQUIRED_TURNS, LLM_REQUIRED_RETRIED)
+                if cfg.tools.enabled
+                else ()
+            ),
+            STT_SCRIPT_FOLDED,
         ):
             self.ledger.count_event(event, 0)
         self.turns = TurnTracker(self.ledger, clock=clock)
@@ -273,6 +283,15 @@ class VoiceSession:
     def on_offer_trimmed(self, chars: int) -> None:
         self.ledger.count_event(OFFERS_TRIMMED)
         self.ledger.count_event(OFFER_CHARS_TRIMMED, chars)
+
+    def on_script_folded(self) -> None:
+        self.ledger.count_event(STT_SCRIPT_FOLDED)
+
+    def on_tool_required(self) -> None:
+        self.ledger.count_event(TOOL_REQUIRED_TURNS)
+
+    def on_tool_event(self, name: str) -> None:
+        self.ledger.count_event(name)
 
     def on_reply_language(self, lang: Lang) -> None:
         self.ledger.count_event(REPLY_LANGUAGE.format(lang.value))
