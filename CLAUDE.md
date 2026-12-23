@@ -10,6 +10,8 @@ proven by measured usage, not by estimates.
 Read these before planning any milestone (they are long, so read them when needed, not every turn):
 - `docs/PRODUCT_CONTEXT.md` — goals, cost model, milestones M0–M7, exit gates
 - `docs/architecture/HLD.excalidraw` and `docs/architecture/LLD.excalidraw` — architecture (JSON; read the `text` fields)
+- `docs/OPTIMIZATION.md` — every cost/latency lever, its measured effect and the cost breakdown.
+  Update it in the same change that adds, tunes or removes a lever.
 
 ## Stack (prototype)
 Python 3.12, uv, Pipecat, SmallWebRTC (browser), Sarvam STT (Saaras) / LLM / TTS (Bulbul v4 Flash),
