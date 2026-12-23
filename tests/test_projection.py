@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from relayfix_voice.pricing import load_registry
-from relayfix_voice.projection import (
+from sakun_voice.pricing import load_registry
+from sakun_voice.projection import (
     HYBRID,
     OPTIMIZED,
     UNOPTIMIZED,

@@ -5,18 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.cli import main
-from relayfix_voice.config import load_app_config
-from relayfix_voice.pricing import load_registry
-from relayfix_voice.reporting.reprice import reprice_report
-from relayfix_voice.session import VoiceSession
+from sakun_voice.cli import main
+from sakun_voice.config import load_app_config
+from sakun_voice.pricing import load_registry
+from sakun_voice.reporting.reprice import reprice_report
+from sakun_voice.session import VoiceSession
 from tests.factories import full_usage
 
 
 @pytest.fixture
 def cfg(project_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(project_root)
-    monkeypatch.setenv("RELAYFIX_REPORTS_DIR", str(tmp_path / "reports"))
+    monkeypatch.setenv("SAKUN_REPORTS_DIR", str(tmp_path / "reports"))
     return load_app_config()
 
 

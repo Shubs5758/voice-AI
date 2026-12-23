@@ -1,4 +1,4 @@
-# RelayFix Voice AI — Product Vision, Cost Targets & Execution Strategy
+# Sakun Voice AI — Product Vision, Cost Targets & Execution Strategy
 
 **Version:** 1.0 | **Context date:** 12 December 2026 | **Status:** Prototype / pre-validation
 
@@ -6,7 +6,7 @@ This document provides the product and business context for developers and AI co
 
 ## 1. What we are building
 
-RelayFix Voice AI is a cost-optimized, business-configurable conversational voice agent platform. Businesses should be able to deploy natural, open-ended voice conversations grounded in their own knowledge, operational policies, workflows and business systems, rather than relying on rigid IVR menus or scripted chatbots.
+Sakun Voice AI is a cost-optimized, business-configurable conversational voice agent platform. Businesses should be able to deploy natural, open-ended voice conversations grounded in their own knowledge, operational policies, workflows and business systems, rather than relying on rigid IVR menus or scripted chatbots.
 
 The initial product is an order-management voice assistant. The underlying voice agent harness must be reusable across businesses and domains without rebuilding the speech pipeline for every customer.
 
@@ -213,7 +213,7 @@ pricing registry, cost/quality routing, observability, privacy and security.
 | Layer | Prototype / initial choice | Later evolution |
 |---|---|---|
 | Runtime | Python 3.12, uv | Same, containerized |
-| Orchestration | Pipecat | RelayFix reusable harness on top |
+| Orchestration | Pipecat | Sakun reusable harness on top |
 | Audio transport | SmallWebRTC | Self-hosted LiveKit + SIP |
 | Speech recognition | Sarvam Saaras v4 | Local/managed routing |
 | Speech synthesis | Sarvam Bulbul v4 Flash | Audio cache + local/managed routing |

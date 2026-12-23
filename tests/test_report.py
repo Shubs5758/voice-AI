@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.metering.cost import price_session
-from relayfix_voice.metering.report import (
+from sakun_voice.metering.cost import price_session
+from sakun_voice.metering.report import (
     PrivacyViolation,
     build_session_report,
     check_privacy,
     write_report,
 )
-from relayfix_voice.pricing import load_registry
+from sakun_voice.pricing import load_registry
 from tests.factories import T0, full_usage, make_ledger
 
 

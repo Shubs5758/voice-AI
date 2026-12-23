@@ -16,13 +16,13 @@ import time
 from openai import OpenAI
 from pipecat.adapters.llm.services.open_ai_adapter import OpenAILLMAdapter
 
-from relayfix_voice.config import Secrets, load_app_config
-from relayfix_voice.pipeline.order_tools import build_tools_schema
-from relayfix_voice.pipeline.reply_language import HINTS, Lang, classify
-from relayfix_voice.pipeline.tool_gate import mentions_number
-from relayfix_voice.tools import build_order_backend
-from relayfix_voice.tools.service import OrderTools
-from relayfix_voice.tools.verification import CallerVerifier
+from sakun_voice.config import Secrets, load_app_config
+from sakun_voice.pipeline.order_tools import build_tools_schema
+from sakun_voice.pipeline.reply_language import HINTS, Lang, classify
+from sakun_voice.pipeline.tool_gate import mentions_number
+from sakun_voice.tools import build_order_backend
+from sakun_voice.tools.service import OrderTools
+from sakun_voice.tools.verification import CallerVerifier
 
 DIALOGUES = {
     # Live 2026-12-13: STT turned "Where is my order 1001?" into this; the LLM said "not found"

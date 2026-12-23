@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from relayfix_voice.config import (
+from sakun_voice.config import (
     AppConfig,
     ConfigError,
     Secrets,
@@ -24,8 +24,8 @@ def test_committed_app_config_loads(project_root: Path) -> None:
 def test_env_overrides_nested_field_without_losing_siblings(
     project_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("RELAYFIX_LLM__MODEL", "sarvam-105b-conversations")
-    monkeypatch.setenv("RELAYFIX_PLAN_TIER", "pro")
+    monkeypatch.setenv("SAKUN_LLM__MODEL", "sarvam-105b-conversations")
+    monkeypatch.setenv("SAKUN_PLAN_TIER", "pro")
     cfg = load_app_config(project_root / "config" / "app.yaml")
     assert cfg.llm.model == "sarvam-105b-conversations"
     assert cfg.llm.max_tokens == 300  # sibling kept from YAML
@@ -33,7 +33,7 @@ def test_env_overrides_nested_field_without_losing_siblings(
 
 
 def test_config_path_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("RELAYFIX_CONFIG", "elsewhere/app.yaml")
+    monkeypatch.setenv("SAKUN_CONFIG", "elsewhere/app.yaml")
     assert resolve_config_path() == Path("elsewhere/app.yaml")
     assert resolve_config_path("explicit.yaml") == Path("explicit.yaml")
 
@@ -52,15 +52,15 @@ def test_unknown_key_rejected(project_root: Path, tmp_path: Path) -> None:
 
 
 def test_invalid_plan_tier_rejected(project_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("RELAYFIX_PLAN_TIER", "platinum")
+    monkeypatch.setenv("SAKUN_PLAN_TIER", "platinum")
     with pytest.raises(ValidationError):
         load_app_config(project_root / "config" / "app.yaml")
 
 
 def test_app_config_ignores_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # A RELAYFIX_* value in .env must not change app config: config lives in YAML.
+    # A SAKUN_* value in .env must not change app config: config lives in YAML.
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("RELAYFIX_PLAN_TIER=business\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("SAKUN_PLAN_TIER=business\n", encoding="utf-8")
     raw = {
         "config_version": 1,
         "plan_tier": "payg",

@@ -3,7 +3,7 @@
 ## 2026-12-12 (IST day), 14 live browser sessions
 
 Source: Sarvam usage CSV for 2026-12-12, product `sarvam-api-platform`, all models (exported
-by the user). Ours: `uv run relayfix report totals --since 2026-12-12`, registry `2026-12-12.1`.
+by the user). Ours: `uv run sakun report totals --since 2026-12-12`, registry `2026-12-12.1`.
 
 | Service | Dashboard | Ours (before fix) | Result |
 |---|---|---|---|
@@ -36,7 +36,7 @@ that the dashboard does not show (₹9.11 before the fix).
 
 ## Follow-up 2026-12-13: manual endpointing changes what is billed
 
-Dashboard CSVs for 2026-12-12 and 2026-12-13 (IST days), compared with `relayfix report totals`.
+Dashboard CSVs for 2026-12-12 and 2026-12-13 (IST days), compared with `sakun report totals`.
 
 | Window (IST) | Endpointing | Sessions | Turns | `session.end` total | Dashboard |
 |---|---|---|---|---|---|

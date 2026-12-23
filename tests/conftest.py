@@ -57,12 +57,12 @@ def _block_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _clean_relayfix_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tests never see the developer's RELAYFIX_* or SARVAM_* environment."""
+def _clean_sakun_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never see the developer's SAKUN_* or SARVAM_* environment."""
     import os
 
     for name in list(os.environ):
-        if name.startswith(("RELAYFIX_", "SARVAM_")):
+        if name.startswith(("SAKUN_", "SARVAM_")):
             monkeypatch.delenv(name)
 
 

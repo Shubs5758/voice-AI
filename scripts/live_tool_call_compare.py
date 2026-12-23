@@ -13,8 +13,8 @@ import time
 
 from openai import OpenAI
 
-from relayfix_voice.config import Secrets
-from relayfix_voice.pipeline.reply_language import HINTS, Lang, classify
+from sakun_voice.config import Secrets
+from sakun_voice.pipeline.reply_language import HINTS, Lang, classify
 
 sys.stdout.reconfigure(encoding="utf-8")
 REPEATS = int(sys.argv[1]) if len(sys.argv) > 1 else 2

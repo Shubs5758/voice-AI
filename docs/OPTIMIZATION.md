@@ -1,4 +1,4 @@
-# How RelayFix Voice is optimized
+# How Sakun Voice is optimized
 
 A running log of every cost and latency lever: what it does, why, what it was measured to do,
 and what it costs in quality. Update this file in the same change that adds, tunes or removes
@@ -86,7 +86,7 @@ Trade-off: we rely on local VAD for barge-in and end of turn. Noisy rooms and la
 ### Measurement (so savings are real)
 
 - Every session writes a report with usage by basis; unknown is never 0 (`metering/`).
-- `relayfix report reprice` recomputes costs from usage; `report totals` reconciles with the
+- `sakun report reprice` recomputes costs from usage; `report totals` reconciles with the
   Sarvam dashboard. TTS characters match exactly; STT matches after per-session rounding up to
   a whole second (`docs/reports/M2_reconciliation.md`).
 - Cost per minute is duration-weighted: faster turns can *raise* ₹/min (more bot speech per

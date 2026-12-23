@@ -3,8 +3,8 @@
 from datetime import datetime
 from decimal import Decimal
 
-from relayfix_voice.reporting.summary import percentile, summarize
-from relayfix_voice.reporting.totals import IST
+from sakun_voice.reporting.summary import percentile, summarize
+from sakun_voice.reporting.totals import IST
 
 
 def _turn(latency: str | None, interrupted_ms: str | None = None) -> dict:

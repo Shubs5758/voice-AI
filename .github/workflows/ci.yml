@@ -28,4 +28,4 @@ jobs:
       - name: Tests (offline; network guard in tests/conftest.py)
         run: uv run pytest -q
       - name: Pricing registry
-        run: uv run relayfix pricing check
+        run: uv run sakun pricing check

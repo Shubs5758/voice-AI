@@ -1,5 +1,5 @@
 [project]
-name = "relayfix-voice"
+name = "sakun-voice"
 version = "0.1.0"
 description = "Cost-optimized voice agent for Indian businesses (English, Hindi, Hinglish)."
 readme = "README.md"
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
-relayfix = "relayfix_voice.cli:main"
+sakun = "sakun_voice.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13"]

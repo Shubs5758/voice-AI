@@ -9,10 +9,10 @@ from pipecat.frames.frames import EndFrame, Frame, StartFrame, TTSSpeakFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.utils.errors import ErrorCategory
 
-from relayfix_voice.config import load_app_config
-from relayfix_voice.pricing import load_registry
-from relayfix_voice.session import Services, VoiceSession
-from relayfix_voice.tools.service import TOOL_EVENTS
+from sakun_voice.config import load_app_config
+from sakun_voice.pricing import load_registry
+from sakun_voice.session import Services, VoiceSession
+from sakun_voice.tools.service import TOOL_EVENTS
 
 
 class Recorder(FrameProcessor):
@@ -222,8 +222,8 @@ def test_short_session_with_stt_and_tts_but_no_llm_still_writes_its_report(cfg, 
     """Live 2026-12-13: greeting only, then hang-up. The report must pass the privacy check."""
     from datetime import UTC, datetime
 
-    from relayfix_voice.metering.ledger import UsageEvent, UsageKind
-    from relayfix_voice.metering.quantities import Basis, Measured
+    from sakun_voice.metering.ledger import UsageEvent, UsageKind
+    from sakun_voice.metering.quantities import Basis, Measured
 
     session = VoiceSession(cfg, registry, session_id="s-greeting-only")
     stt_src = "sarvam.session.end.audio_duration_s"

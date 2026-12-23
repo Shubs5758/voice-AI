@@ -10,8 +10,8 @@ from pipecat.frames.frames import (
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.tests.utils import run_test
 
-from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer, is_offer
-from relayfix_voice.pipeline.reply_language import Lang, ReplyLanguageHint, classify
+from sakun_voice.pipeline.offer_trimmer import OfferTrimmer, is_offer
+from sakun_voice.pipeline.reply_language import Lang, ReplyLanguageHint, classify
 
 
 @pytest.mark.parametrize(
@@ -123,7 +123,7 @@ async def test_unspeakable_text_never_reaches_tts() -> None:
     )
     from pipecat.tests.utils import run_test
 
-    from relayfix_voice.pipeline.offer_trimmer import OfferTrimmer
+    from sakun_voice.pipeline.offer_trimmer import OfferTrimmer
 
     down, _ = await run_test(
         OfferTrimmer(),
@@ -146,7 +146,7 @@ async def test_unspeakable_reply_gets_the_spoken_fallback() -> None:
     )
     from pipecat.tests.utils import run_test
 
-    from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
+    from sakun_voice.pipeline.empty_reply_guard import EmptyReplyGuard
 
     down, _ = await run_test(
         EmptyReplyGuard("फिर से बोलिए"),
@@ -164,7 +164,7 @@ async def test_unspeakable_reply_gets_the_spoken_fallback() -> None:
     ["और कुछ?", "और कुछ जानना है?", "और कुछ जानकारी चाहिए?", "Aur kuch?", "Anything else?"],
 )
 def test_short_offer_questions_from_live_call_are_offers(sentence: str) -> None:
-    from relayfix_voice.pipeline.offer_trimmer import is_offer
+    from sakun_voice.pipeline.offer_trimmer import is_offer
 
     assert is_offer(sentence)
 
@@ -178,6 +178,6 @@ def test_short_offer_questions_from_live_call_are_offers(sentence: str) -> None:
     ],
 )
 def test_answers_are_not_offers(sentence: str) -> None:
-    from relayfix_voice.pipeline.offer_trimmer import is_offer
+    from sakun_voice.pipeline.offer_trimmer import is_offer
 
     assert not is_offer(sentence)

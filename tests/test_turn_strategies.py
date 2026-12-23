@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.config import load_app_config
-from relayfix_voice.pipeline.turn_strategies import build_user_turn_strategies
+from sakun_voice.config import load_app_config
+from sakun_voice.pipeline.turn_strategies import build_user_turn_strategies
 
 
 @pytest.fixture

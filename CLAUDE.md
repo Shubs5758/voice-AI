@@ -1,4 +1,4 @@
-# RelayFix Voice AI — instructions for Claude Code
+# Sakun Voice AI — instructions for Claude Code
 
 @AGENTS.md
 
@@ -26,12 +26,12 @@ PowerShell 5.1 has no `&&`.
 - Tests (offline, network-guarded): `uv run pytest -q`
 - Lint: `uv run ruff check .`
 - Format check: `uv run ruff format --check .`
-- Pricing registry check: `uv run relayfix pricing check`
-- Scenario cost projection (projected, not measured): `uv run relayfix project-cost`
-- Report tools (offline): `uv run relayfix report totals --since YYYY-MM-DD` (reconcile with the
-  Sarvam dashboard), `uv run relayfix report summarize --since YYYY-MM-DD`, `uv run relayfix report reprice`
+- Pricing registry check: `uv run sakun pricing check`
+- Scenario cost projection (projected, not measured): `uv run sakun project-cost`
+- Report tools (offline): `uv run sakun report totals --since YYYY-MM-DD` (reconcile with the
+  Sarvam dashboard), `uv run sakun report summarize --since YYYY-MM-DD`, `uv run sakun report reprice`
 - Run the browser demo (LIVE, PAID Sarvam calls; ask first): from the project root,
-  `uv run python -m relayfix_voice.bot -t webrtc`, then open http://localhost:7860/client
+  `uv run python -m sakun_voice.bot -t webrtc`, then open http://localhost:7860/client
   (live calls verified 2026-12-12, see docs/reports/M1_exit.md). Reports go to `reports/`.
 - Live text checks of tool calling (PAID, ask first): `uv run python scripts/live_tool_call_compare.py`,
   `uv run python scripts/live_order_dialogues.py`.

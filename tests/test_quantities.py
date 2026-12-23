@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from relayfix_voice.metering.quantities import Basis, Measured, total, weakest
+from sakun_voice.metering.quantities import Basis, Measured, total, weakest
 
 
 def test_unknown_propagates_through_arithmetic() -> None:

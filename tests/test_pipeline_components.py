@@ -27,12 +27,12 @@ from pipecat.observers.base_observer import FramePushed
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.tests.utils import SleepFrame, run_test
 
-from relayfix_voice.metering.ledger import UsageKind
-from relayfix_voice.metering.quantities import Basis
-from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
-from relayfix_voice.pipeline.metering_observer import MeteringObserver, billed_audio_recorder
-from relayfix_voice.pipeline.stale_audio_guard import StaleAudioGuard
-from relayfix_voice.pipeline.turn_tracker import TurnTracker
+from sakun_voice.metering.ledger import UsageKind
+from sakun_voice.metering.quantities import Basis
+from sakun_voice.pipeline.empty_reply_guard import EmptyReplyGuard
+from sakun_voice.pipeline.metering_observer import MeteringObserver, billed_audio_recorder
+from sakun_voice.pipeline.stale_audio_guard import StaleAudioGuard
+from sakun_voice.pipeline.turn_tracker import TurnTracker
 from tests.factories import T0, make_ledger
 
 MS = 1_000_000  # ns
@@ -94,7 +94,7 @@ async def test_reported_cached_tokens_are_used() -> None:
 
 async def test_null_cached_tokens_unknown_for_other_providers() -> None:
     ledger = make_ledger()
-    from relayfix_voice.metering.ledger import ProviderRef
+    from sakun_voice.metering.ledger import ProviderRef
 
     ledger.providers["llm"] = ProviderRef("othervendor", "m1")
     observer = MeteringObserver(ledger)
@@ -345,7 +345,7 @@ async def test_empty_reply_guard_skips_a_response_cancelled_by_an_interruption()
     )
     from pipecat.tests.utils import run_test
 
-    from relayfix_voice.pipeline.empty_reply_guard import EmptyReplyGuard
+    from sakun_voice.pipeline.empty_reply_guard import EmptyReplyGuard
 
     empties: list[int] = []
     guard = EmptyReplyGuard("फिर से बोलिए", on_empty=lambda: empties.append(1))

@@ -10,8 +10,8 @@ from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.services.openai.base_llm import BaseOpenAILLMService
 from pipecat.tests.utils import run_test
 
-from relayfix_voice.adapters.llm import RelayFixSarvamLLMService, split_tool_call_deltas
-from relayfix_voice.pipeline.order_tools import build_tools_schema
+from sakun_voice.adapters.llm import SakunSarvamLLMService, split_tool_call_deltas
+from sakun_voice.pipeline.order_tools import build_tools_schema
 
 
 def _chunk(tool_calls=None, finish=None, content=None) -> ChatCompletionChunk:
@@ -104,9 +104,9 @@ async def test_pipecat_now_parses_the_live_required_stream(monkeypatch) -> None:
             calls.append({"name": name, **arguments})
             return {"result": "ok"}
 
-    llm = RelayFixSarvamLLMService(
+    llm = SakunSarvamLLMService(
         api_key="test-key-not-real",
-        settings=RelayFixSarvamLLMService.Settings(model="sarvam-105b"),
+        settings=SakunSarvamLLMService.Settings(model="sarvam-105b"),
     )
     context = LLMContext(
         messages=[{"role": "user", "content": "Where is my order 1001?"}],
@@ -146,9 +146,9 @@ async def test_text_under_required_is_retried_with_auto(monkeypatch) -> None:
             calls.append({"name": name, **arguments})
             return {"result": "ok"}
 
-    llm = RelayFixSarvamLLMService(
+    llm = SakunSarvamLLMService(
         api_key="test-key-not-real",
-        settings=RelayFixSarvamLLMService.Settings(model="sarvam-105b"),
+        settings=SakunSarvamLLMService.Settings(model="sarvam-105b"),
         on_event=events.append,
     )
     context = LLMContext(
@@ -174,9 +174,9 @@ async def test_tool_call_first_under_required_is_not_retried(monkeypatch) -> Non
         return fake
 
     monkeypatch.setattr(BaseOpenAILLMService, "get_chat_completions", fake_get)
-    llm = RelayFixSarvamLLMService(
+    llm = SakunSarvamLLMService(
         api_key="test-key-not-real",
-        settings=RelayFixSarvamLLMService.Settings(model="sarvam-105b"),
+        settings=SakunSarvamLLMService.Settings(model="sarvam-105b"),
     )
 
     class Recorder:

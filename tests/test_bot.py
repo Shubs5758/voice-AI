@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from pipecat.runner.types import RunnerArguments, SmallWebRTCRunnerArguments
 
-from relayfix_voice import bot as bot_module
-from relayfix_voice.config import ConfigError, Secrets
+from sakun_voice import bot as bot_module
+from sakun_voice.config import ConfigError, Secrets
 
 
 @pytest.fixture(autouse=True)

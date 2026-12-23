@@ -1,6 +1,6 @@
-# RelayFix Voice — non-secret configuration. Secrets live only in .env.
-# Override any field with an environment variable: RELAYFIX_<FIELD>, nested with "__",
-# e.g. RELAYFIX_LLM__MODEL=sarvam-105b-conversations.
+# Sakun Voice — non-secret configuration. Secrets live only in .env.
+# Override any field with an environment variable: SAKUN_<FIELD>, nested with "__",
+# e.g. SAKUN_LLM__MODEL=sarvam-105b-conversations.
 # Model IDs verified against docs.sarvam.ai and pipecat-ai 1.18.0 source on 2026-12-12.
 
 config_version: 1

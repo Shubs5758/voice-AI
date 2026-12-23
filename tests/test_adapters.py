@@ -9,9 +9,9 @@ from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
 from websockets.protocol import State
 
-from relayfix_voice.adapters import build_llm, build_stt, build_tts
-from relayfix_voice.adapters.stt import BilledSarvamRealtimeSTTService
-from relayfix_voice.config import ConfigError, Secrets, load_app_config
+from sakun_voice.adapters import build_llm, build_stt, build_tts
+from sakun_voice.adapters.stt import BilledSarvamRealtimeSTTService
+from sakun_voice.config import ConfigError, Secrets, load_app_config
 
 FAKE_KEY = "test-key-not-real"
 

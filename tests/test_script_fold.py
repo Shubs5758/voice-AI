@@ -4,8 +4,8 @@ import pytest
 from pipecat.frames.frames import InterimTranscriptionFrame, TextFrame, TranscriptionFrame
 from pipecat.tests.utils import run_test
 
-from relayfix_voice.pipeline.reply_language import Lang, classify
-from relayfix_voice.pipeline.script_fold import GujaratiToDevanagari, fold_gujarati, has_gujarati
+from sakun_voice.pipeline.reply_language import Lang, classify
+from sakun_voice.pipeline.script_fold import GujaratiToDevanagari, fold_gujarati, has_gujarati
 
 # Transcripts from the live call on 2026-12-13 (synthetic test speech by the developer).
 LIVE = [

@@ -3,8 +3,8 @@ from decimal import Decimal
 
 import pytest
 
-from relayfix_voice.metering.ledger import ProviderRef, UsageEvent, UsageKind
-from relayfix_voice.metering.quantities import Basis, Measured
+from sakun_voice.metering.ledger import ProviderRef, UsageEvent, UsageKind
+from sakun_voice.metering.quantities import Basis, Measured
 from tests.factories import T0, add, make_ledger
 
 

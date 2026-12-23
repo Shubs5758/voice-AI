@@ -4,7 +4,7 @@ Baseline configuration: Sarvam `saaras:v4` with **server-side endpointing** (`st
 vad`), `sarvam-105b` (`reasoning_effort: none`) / one `-conversations` session,
 `bulbul:v4-flash`. 14 live browser sessions on 2026-12-12, one speaker, Windows + Chrome.
 
-Generated with `uv run relayfix report summarize --since 2026-12-12` (reports priced under
+Generated with `uv run sakun report summarize --since 2026-12-12` (reports priced under
 registry `2026-12-12.1`). Costs are ESTIMATED; STT and TTS were then reconciled with the Sarvam
 dashboard to the paisa, and LLM was not billed (docs/reports/M2_reconciliation.md).
 
@@ -36,7 +36,7 @@ Errors: none
   call; they predate the known-zero fix, which now records those as observed 0.
   `stt_audio_sent_seconds` is unknown in 4 sessions where no mic audio reached the server;
   cost does not depend on it while billed seconds are present.
-- **Reproducible:** `uv run relayfix report reprice` recomputes every line from the report's own
+- **Reproducible:** `uv run sakun report reprice` recomputes every line from the report's own
   usage. All 61 TTS/LLM lines reproduce exactly; the 9 non-zero STT lines differ only by the
   per-session whole-second rounding added in registry `2026-12-12.2` after reconciliation.
   A same-registry mismatch fails the command (exit 1).
@@ -54,7 +54,7 @@ Errors: none
 
 Early M4 work, approved by the user. Local Silero VAD + Smart Turn v3 decide the end of the
 user's turn; Pipecat then sends Sarvam `speech_end`. 2 sessions (Hindi, English), 9 turns,
-headphones. `uv run relayfix report summarize --since 2026-12-12T23:50`:
+headphones. `uv run sakun report summarize --since 2026-12-12T23:50`:
 
 | | Baseline (`vad`, 14 sessions) | `manual` (2 sessions) |
 |---|---|---|

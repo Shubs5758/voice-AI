@@ -1,4 +1,4 @@
-# RelayFix Voice AI — engineering rules
+# Sakun Voice AI — engineering rules
 
 Tool-neutral rules for anyone (human or coding agent) changing this repository.
 Product goals, cost model and milestones: `docs/PRODUCT_CONTEXT.md`.

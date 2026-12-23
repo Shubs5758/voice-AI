@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.metering.cost import aggregate, price_session, sku_for
-from relayfix_voice.metering.ledger import ProviderRef, UsageKind
-from relayfix_voice.metering.quantities import Basis
-from relayfix_voice.pricing import load_registry
+from sakun_voice.metering.cost import aggregate, price_session, sku_for
+from sakun_voice.metering.ledger import ProviderRef, UsageKind
+from sakun_voice.metering.quantities import Basis
+from sakun_voice.pricing import load_registry
 from tests.factories import add, full_usage, make_ledger
 
 D = Decimal

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.cli import main
+from sakun_voice.cli import main
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def test_pricing_check_shows_unknown_in_2027(capsys) -> None:
 
 
 def test_pricing_check_fails_for_unpriced_model(capsys, monkeypatch) -> None:
-    monkeypatch.setenv("RELAYFIX_TTS__MODEL", "bulbul:v9")
+    monkeypatch.setenv("SAKUN_TTS__MODEL", "bulbul:v9")
     assert main(["--on", "2026-12-20", "pricing", "check"]) == 1
     assert "no rate in the registry" in capsys.readouterr().out
 

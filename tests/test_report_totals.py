@@ -1,4 +1,4 @@
-"""relayfix report totals: per-SKU sums over a window, unknowns counted, not zeroed."""
+"""sakun report totals: per-SKU sums over a window, unknowns counted, not zeroed."""
 
 import json
 from datetime import datetime
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from relayfix_voice.cli import main
-from relayfix_voice.reporting.totals import IST, compute_totals
+from sakun_voice.cli import main
+from sakun_voice.reporting.totals import IST, compute_totals
 
 
 def _report(session_id: str, started: str, seconds: str | None, lines: list[dict]) -> dict:
@@ -75,7 +75,7 @@ def test_naive_window_is_rejected() -> None:
 
 def test_cli_prints_totals(tmp_path: Path, project_root: Path, monkeypatch, capsys) -> None:
     monkeypatch.chdir(project_root)
-    monkeypatch.setenv("RELAYFIX_REPORTS_DIR", str(tmp_path))
+    monkeypatch.setenv("SAKUN_REPORTS_DIR", str(tmp_path))
     for r in REPORTS:
         (tmp_path / f"{r['session_id']}.json").write_text(json.dumps(r), encoding="utf-8")
     assert main(["report", "totals", "--since", "2026-12-12"]) == 0

@@ -1,6 +1,6 @@
-# RelayFix Voice — pricing registry.
+# Sakun Voice — pricing registry.
 #
-# Rules (enforced by relayfix_voice.pricing.models):
+# Rules (enforced by sakun_voice.pricing.models):
 # - Prices are QUOTED decimal strings in INR, excluding GST. Floats/bare numbers are rejected.
 # - null = UNKNOWN (only with status: unknown). Never write 0 for an unknown price.
 # - Never edit a published entry. To change a rate: close the old entry with effective_to,

@@ -6,8 +6,8 @@ from typing import Any
 import pytest
 import yaml
 
-from relayfix_voice.config import load_app_config
-from relayfix_voice.pricing import PricingRegistryError, load_registry
+from sakun_voice.config import load_app_config
+from sakun_voice.pricing import PricingRegistryError, load_registry
 
 DEC_2026 = date(2026, 12, 20)
 JAN_2027 = date(2027, 1, 1)
